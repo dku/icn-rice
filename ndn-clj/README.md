@@ -8,9 +8,11 @@ repository; the interop suite proves both directions against the Go apps
 through a patched NDNd forwarder.
 
 Built on the [icn-clj](https://github.com/dku/icn-clj) NDN library
-(pinned git dependency in `deps.edn`), whose `icn-clj.reflexive` namespace
+(pinned git dependency in `deps.edn`). The `icn-clj.reflexive` namespace
 provides the NDN-RF/1 layer (ReflexiveNameComponent type 59, Trigger and
-Reflexive Interests) that RICE runs on.
+Reflexive Interests) that RICE runs on; it lives in the
+[icn-reflexive-forwarding](https://github.com/dku/icn-reflexive-forwarding)
+repository under `ndn-clj/` and is consumed here as a git dependency.
 
 ## Namespaces
 
