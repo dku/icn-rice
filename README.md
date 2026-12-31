@@ -6,16 +6,22 @@ on top of **Reflexive Forwarding**
 (draft-irtf-icnrg-reflexive-forwarding, see the companion repository
 [icn-reflexive-forwarding](https://github.com/dku/icn-reflexive-forwarding)).
 
-Two self-contained implementations:
+Three self-contained implementations:
 
 * `ndn-cxx/` — C++ library (`librice`, CMake) with `rice::Client` and
   `rice::Server` classes, plus `rice-server`/`rice-client` demo tools.
 * `ndn-go/` — Go module `github.com/dku/icn-rice/ndn-go` with the `rice`
   package, plus `cmd/rice-server`/`cmd/rice-client` demo tools.
+* `ndn-clj/` — Clojure namespaces `rice.profile`, `rice.crypto`,
+  `rice.client`, `rice.server` on top of the
+  [icn-clj](https://github.com/dku/icn-clj) NDN library, plus
+  `cmd/rice_server.clj`/`cmd/rice_client.clj` demo tools.
 
-Both implementations are wire-compatible (NDN-RICE/1, see
-[PROFILE.md](PROFILE.md)) and interoperate across a mixed NFD/ndnd
-forwarder chain, proven by the interop suite in both directions.
+All three implementations are wire-compatible (NDN-RICE/1, see
+[PROFILE.md](PROFILE.md)) and interoperate: the mixed NFD/ndnd chain is
+proven by the C++/Go interop suite in both directions, and the icn-clj
+implementation interoperates with the Go apps in both directions through a
+patched NDNd forwarder (`tests/run-rice-clj-interop.sh`).
 
 ## How RICE maps onto Reflexive Forwarding
 
@@ -48,15 +54,18 @@ Reflexive Forwarding itself.**
 
 Prerequisites: the patched forwarders (NFD and ndnd with Reflexive
 Forwarding, see [icn-reflexive-forwarding](https://github.com/dku/icn-reflexive-forwarding)),
-arm64 Homebrew Boost/OpenSSL for the C++ side, Go 1.24+.
+arm64 Homebrew Boost/OpenSSL for the C++ side, Go 1.24+, and Clojure for
+the ndn-clj side.
 
 ```sh
 make build-cxx WORKSPACE=/path/to/reflexive-workspace   # C++ library + tools
 make test-cxx                                           # C++ unit tests
 make test-go                                            # Go unit tests
+make test-clj                                           # Clojure unit tests
 make e2e-nfd                                            # C++ apps over NFD
 make e2e-ndnd                                           # Go apps over ndnd
-make interop                                            # both directions, mixed chain
+make interop                                            # C++ <-> Go, mixed chain
+make interop-clj                                        # icn-clj <-> Go, both directions
 ```
 
 The demo method `compute` concatenates the parameters, returns their SHA-256
