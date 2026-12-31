@@ -1,0 +1,12 @@
+# build trees
+ndn-cxx/build/
+apps-go/
+
+# editor and OS noise
+.DS_Store
+*.swp
+*~
+
+# test scratch
+/tmp/
+*.log
