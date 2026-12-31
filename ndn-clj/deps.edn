@@ -1,0 +1,15 @@
+{:paths ["src"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.4"}
+        ;; icn-clj (MIT, https://github.com/dku/icn-clj) provides the NDN
+        ;; wire format, faces, and the NDN-RF/1 Reflexive Forwarding layer
+        ;; that RICE runs on. Pinned to a known-good revision containing
+        ;; icn-clj.reflexive.
+        icn-clj/icn-clj {:git/url "https://github.com/dku/icn-clj"
+                         :git/sha "c7f26fc5a78ace61342b61490eabd0ad359133ad"}}
+ :aliases
+ {:test {:extra-paths ["test"]
+         :main-opts ["-m" "rice.test-runner"]}
+  :rice-server {:extra-paths ["cmd"]
+                :main-opts ["-m" "rice-server"]}
+  :rice-client {:extra-paths ["cmd"]
+                :main-opts ["-m" "rice-client"]}}}
