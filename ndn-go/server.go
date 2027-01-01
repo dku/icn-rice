@@ -25,6 +25,7 @@ type Server struct {
 	computeDelay  time.Duration
 	methodHandler func(params []Param) []byte
 	authCallback  func(data ndn.Data) bool
+	signer        ndn.Signer
 
 	mu       sync.Mutex
 	sessions map[string]*Session
@@ -68,6 +69,22 @@ func (s *Server) SetMethodHandler(handler func(params []Param) []byte) {
 // SetAuthCallback sets the D2 authorization callback.
 func (s *Server) SetAuthCallback(callback func(data ndn.Data) bool) {
 	s.authCallback = callback
+}
+
+// SetSigner sets the signer for D1 and thunk Data objects. The default
+// is a DigestSha256 signer; applications with a key identity (e.g. an
+// ICW publisher) should set their Ed25519 signer so responses carry a
+// verifiable publisher signature.
+func (s *Server) SetSigner(sg ndn.Signer) {
+	s.signer = sg
+}
+
+// signerOrSha returns the effective signer (default DigestSha256).
+func (s *Server) signerOrSha() ndn.Signer {
+	if s.signer != nil {
+		return s.signer
+	}
+	return signer.NewSha256Signer()
 }
 
 // Register attaches the Interest handlers for the method and thunk prefixes.
@@ -205,7 +222,7 @@ func (s *Server) onD2(d2 ndn.Data, i1Name enc.Name, replyI1 ndn.WireReplyFunc) {
 	}
 	d1, err := s.engine.Spec().MakeData(i1Name,
 		&ndn.DataConfig{ContentType: optional.Some(ndn.ContentTypeBlob)},
-		enc.Wire{EncodeD1Payload(payload)}, signer.NewSha256Signer())
+		enc.Wire{EncodeD1Payload(payload)}, s.signerOrSha())
 	if err != nil {
 		fmt.Println("RICE-SERVER: D1 creation failed:", err)
 		return
@@ -252,7 +269,7 @@ func (s *Server) onThunkInterest(args ndn.InterestHandlerArgs) {
 				ContentType: optional.Some(ndn.ContentTypeBlob),
 				Freshness:   optional.Some(0 * time.Millisecond),
 			},
-			enc.Wire{session.Result}, signer.NewSha256Signer())
+			enc.Wire{session.Result}, s.signerOrSha())
 		if err == nil {
 			args.Reply(result.Wire)
 			fmt.Println("RICE-SERVER: result served for", session.ThunkName.String())
@@ -270,7 +287,7 @@ func (s *Server) onThunkInterest(args ndn.InterestHandlerArgs) {
 			Freshness:   optional.Some(0 * time.Millisecond),
 		},
 		enc.Wire{EncodeThunkUpdate(ThunkUpdate{EstimateMs: estimate})},
-		signer.NewSha256Signer())
+		s.signerOrSha())
 	if err == nil {
 		args.Reply(update.Wire)
 		fmt.Println("RICE-SERVER: not ready, estimate update sent")

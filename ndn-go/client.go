@@ -24,6 +24,7 @@ type Client struct {
 	methodPrefix enc.Name
 	enableEcdh   bool
 	maxRetries   int
+	verify       func(data ndn.Data) bool
 
 	rnpComponent enc.Component
 	handshake    HandshakeRecord
@@ -51,6 +52,14 @@ func NewClient(engine ndn.Engine, methodPrefix enc.Name, enableEcdh bool, maxRet
 		enableEcdh:   enableEcdh,
 		maxRetries:   maxRetries,
 	}
+}
+
+// SetVerifyCallback registers a signature verification for D1 and
+// thunk result Data objects (e.g. the publisher key in ICW). A
+// verification failure aborts the invocation with Result.Error.
+// nil (the default) accepts everything.
+func (c *Client) SetVerifyCallback(callback func(data ndn.Data) bool) {
+	c.verify = callback
 }
 
 func makeInterest(engine ndn.Engine, name enc.Name, lifetime time.Duration,
@@ -161,6 +170,10 @@ func (c *Client) onTriggerResult(res ndn.ExpressCallbackArgs) {
 		c.finish(Result{Error: fmt.Sprintf("I1 failed, result=%d", res.Result)})
 		return
 	}
+	if c.verify != nil && !c.verify(res.Data) {
+		c.finish(Result{Error: "D1 signature verification failed"})
+		return
+	}
 	payload, ok := DecodeD1Payload(res.Data.Content().Join())
 	if !ok {
 		c.finish(Result{Error: "invalid D1 payload"})
@@ -213,6 +226,10 @@ func (c *Client) pollThunk(thunkName enc.Name, token []byte, retriesLeft int) {
 			time.AfterFunc(delay, func() {
 				c.pollThunk(thunkName, token, retriesLeft-1)
 			})
+			return
+		}
+		if c.verify != nil && !c.verify(res.Data) {
+			c.finish(Result{ThunkName: thunkName, Error: "thunk result signature verification failed"})
 			return
 		}
 		c.finish(Result{ThunkName: thunkName, Content: res.Data.Content().Join(), Ok: true})
